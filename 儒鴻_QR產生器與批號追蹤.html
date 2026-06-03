@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>儒鴻 LOT 批號系統</title>
+<script src="qrcode.min.js?v=2"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; background: #F5F0E8; color: #2C1F14; }
+nav { background: #2C1F14; display: flex; align-items: center; padding: 0 24px; position: sticky; top: 0; z-index: 100; }
+nav .logo { color: #C4A882; font-size: 15px; font-weight: 700; padding: 14px 0; margin-right: 28px; }
+.nav-btn { background: none; border: none; color: #9C8878; font-size: 13px; font-weight: 600; padding: 16px 18px; cursor: pointer; border-bottom: 3px solid transparent; font-family: inherit; }
+.nav-btn:hover { color: #F5F0E8; }
+.nav-btn.active { color: #C4A882; border-bottom-color: #C4A882; }
+.page { display: none; padding: 28px 32px; max-width: 1000px; margin: 0 auto; }
+.page.active { display: block; }
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.sub { font-size: 13px; color: #7A6A5A; margin-bottom: 24px; font-style: italic; }
+.card { background: white; border: 1px solid #D5C8B5; border-radius: 10px; padding: 20px 24px; }
+.form-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.fg { display: flex; flex-direction: column; gap: 5px; }
+.fg label { font-size: 12px; color: #7A6A5A; font-weight: 600; }
+.fg input, .fg select, .fg textarea { padding: 8px 12px; border: 1px solid #C4A882; border-radius: 6px; font-size: 13px; background: #F5F0E8; color: #2C1F14; font-family: inherit; }
+.fg input:focus, .fg select:focus, .fg textarea:focus { outline: none; border-color: #8B6F47; background: white; }
+.lot-box { font-size: 26px; font-weight: 900; text-align: center; padding: 12px; background: #EDE0CC; border-radius: 8px; margin: 8px 0 16px; letter-spacing: 2px; }
+.btn { height: 38px; padding: 0 20px; border: none; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn:hover { opacity: .85; }
+.btn-dark { background: #2C1F14; color: #F5F0E8; }
+.btn-brown { background: #8B6F47; color: white; }
+.btn-teal { background: #4A7C6F; color: white; }
+.btn-light { background: #EDE0CC; color: #2C1F14; border: 1px solid #C4A882; }
+.btn-sm { height: 32px; padding: 0 14px; font-size: 12px; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.qr-card { border: 1.5px solid #C4A882; border-radius: 8px; overflow: hidden; max-width: 500px; }
+.qr-hd { background: #2C1F14; padding: 9px 16px; display: flex; justify-content: space-between; }
+.qr-hd span { color: #C4A882; font-size: 12px; font-weight: 700; }
+.qr-body { display: flex; background: #F5F0E8; }
+.qr-img { padding: 14px; background: white; border-right: 1px solid #C4A882; display: flex; align-items: center; justify-content: center; min-width: 160px; }
+.qr-info { flex: 1; }
+.qr-info .row { display: flex; padding: 6px 14px; font-size: 12px; border-bottom: .5px solid #E0D5C5; }
+.qr-info .row:last-child { border-bottom: none; }
+.qr-info .row:nth-child(odd) { background: #FAF6F0; }
+.lbl { color: #7A6A5A; width: 72px; flex-shrink: 0; }
+.val { color: #2C1F14; font-weight: 700; overflow-wrap: anywhere; }
+.qr-ft { background: #8B6F47; padding: 7px 16px; }
+.qr-ft span { color: #F5F0E8; font-size: 11px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+.sc { background: #2C1F14; border-radius: 8px; padding: 14px 18px; }
+.sv { font-size: 26px; font-weight: 900; color: #C4A882; }
+.sl { font-size: 11px; color: #9C8878; margin-top: 3px; }
+.ok { color: #6DBF91; }
+.wn { color: #E8A84A; }
+.er { color: #E87070; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.scan-box { background: #F5F0E8; border: 1.5px solid #C4A882; border-radius: 8px; padding: 18px; }
+.scan-box h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+.tw { overflow-x: auto; border: 1px solid #D5C8B5; border-radius: 8px; background: white; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { background: #2C1F14; color: #C4A882; padding: 10px 14px; text-align: left; font-size: 12px; white-space: nowrap; }
+td { padding: 9px 14px; border-bottom: .5px solid #EDE0CC; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tr:nth-child(even) td { background: #FAF6F0; }
+tr:hover td { background: #EDE0CC; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+.bok { background: #E1F5EE; color: #1A6B40; }
+.bwn { background: #FEF3E2; color: #8B5E10; }
+.ber { background: #FCEBEB; color: #8B1A1A; }
+.sr { background: #EDE0CC; border-radius: 6px; padding: 12px 14px; font-size: 13px; line-height: 1.7; margin-top: 10px; display: none; }
+@media(max-width:700px) {
+  .g2, .stats { grid-template-columns: 1fr; }
+  .page { padding: 16px; }
+  nav { overflow-x: auto; padding: 0 12px; }
+  .lot-box { font-size: 20px; letter-spacing: 1px; }
+  .qr-body { flex-direction: column; }
+  .qr-img { border-right: none; border-bottom: 1px solid #C4A882; }
+}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">儒鴻 LOT 批號系統</div>
+  <button class="nav-btn active" onclick="go('qr', this)">QR Code 產生器</button>
+  <button class="nav-btn" onclick="go('tr', this)">批號追蹤</button>
+</nav>
+
+<div class="page active" id="page-qr">
+  <h1>LOT 批號 QR Code 產生器</h1>
+  <p class="sub">填入批次資訊，自動產生標籤並可列印貼附於布料</p>
+  <div class="card">
+    <div class="form-row">
+      <div class="fg">
+        <label for="fac">廠區</label>
+        <select id="fac" onchange="upd()">
+          <option value="TW">TW — 台灣廠</option>
+          <option value="VN">VN — 越南廠</option>
+          <option value="KH">KH — 柬埔寨廠</option>
+          <option value="ID">ID — 印尼廠</option>
+          <option value="LS">LS — 立碩廠</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="ld">入廠日期</label>
+        <input type="date" id="ld" onchange="upd()">
+      </div>
+      <div class="fg">
+        <label for="lseq">流水號</label>
+        <input type="number" id="lseq" value="1" min="1" max="999" style="width:90px" onchange="upd()">
+      </div>
+    </div>
+    <div class="lot-box" id="lp">TW-20260601-001</div>
+    <div class="form-row">
+      <div class="fg" style="flex:1;min-width:200px">
+        <label for="fab">布料規格</label>
+        <input type="text" id="fab" value="四面彈力針織布 150cm">
+      </div>
+      <div class="fg" style="flex:1;min-width:150px">
+        <label for="sup">供應商</label>
+        <input type="text" id="sup" value="南亞紡織">
+      </div>
+      <div class="fg" style="flex:1;min-width:180px">
+        <label for="ord">訂單編號</label>
+        <input type="text" id="ord" value="LUL-2026-0601">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-dark" onclick="genQR()">產生 QR Code</button>
+      <button class="btn btn-brown" onclick="prt()">列印標籤</button>
+      <button class="btn btn-teal" onclick="add2tr()">加入追蹤清單</button>
+    </div>
+    <div id="qrr" style="display:none">
+      <div class="qr-card" id="lcard">
+        <div class="qr-hd"><span>儒鴻布料 LOT 批號標籤</span><span>ECLAT Textile</span></div>
+        <div class="qr-body">
+          <div class="qr-img"><div id="qrcode"></div></div>
+          <div class="qr-info" id="qri"></div>
+        </div>
+        <div class="qr-ft"><span>掃描 QR Code 可查詢批號、生產資訊與追蹤紀錄</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-tr">
+  <h1>LOT 批號追蹤</h1>
+  <p class="sub">記錄布料批次於各站點的檢驗、加工與異常狀態</p>
+  <div class="stats">
+    <div class="sc"><div class="sv" id="st">0</div><div class="sl">總追蹤批次</div></div>
+    <div class="sc"><div class="sv ok" id="so">0</div><div class="sl">正常</div></div>
+    <div class="sc"><div class="sv wn" id="sw">0</div><div class="sl">注意</div></div>
+    <div class="sc"><div class="sv er" id="se">0</div><div class="sl">異常</div></div>
+  </div>
+  <div class="g2">
+    <div class="scan-box">
+      <h3>新增掃描紀錄</h3>
+      <div class="fg" style="margin-bottom:10px">
+        <label for="sl">LOT 編號</label>
+        <input type="text" id="sl" placeholder="例如 TW-20260601-001">
+      </div>
+      <div class="form-row">
+        <div class="fg" style="flex:1">
+          <label for="ss">站點</label>
+          <select id="ss">
+            <option value="">請選擇站點</option>
+            <option>布料入廠</option>
+            <option>AI 驗布</option>
+            <option>染整</option>
+            <option>定型</option>
+            <option>裁剪</option>
+            <option>包裝</option>
+            <option>出貨</option>
+          </select>
+        </div>
+        <div class="fg" style="flex:1">
+          <label for="sst">狀態</label>
+          <select id="sst">
+            <option value="正常">正常</option>
+            <option value="注意">注意</option>
+            <option value="異常">異常</option>
+          </select>
+        </div>
+      </div>
+      <div class="fg" style="margin-bottom:12px">
+        <label for="sn">備註</label>
+        <textarea id="sn" rows="2" style="resize:none" placeholder="例如：色差、瑕疵或補充說明"></textarea>
+      </div>
+      <button class="btn btn-dark" style="width:100%" onclick="addScan()">新增掃描紀錄</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="scan-box">
+        <h3>查詢批號狀態</h3>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="sq" placeholder="輸入 LOT 編號..." style="flex:1;padding:8px 12px;border:1px solid #C4A882;border-radius:6px;font-size:13px;font-family:inherit">
+          <button class="btn btn-brown btn-sm" onclick="srch()">查詢</button>
+        </div>
+        <div class="sr" id="sres"></div>
+      </div>
+      <div class="scan-box">
+        <h3>資料管理</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-teal btn-sm" onclick="demo()">載入示範資料</button>
+          <button class="btn btn-light btn-sm" onclick="clr()">清除所有資料</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th>LOT 編號</th><th>廠區</th><th>布料規格</th><th>目前站點</th>
+          <th>狀態</th><th>備註</th><th>更新時間</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tb">
+        <tr><td colspan="8" style="text-align:center;padding:30px;color:#9C8878">尚無追蹤資料，請新增掃描紀錄或載入示範資料</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+var recs = [];
+var meta = {};
+var FN = {
+  TW: "台灣廠",
+  VN: "越南廠",
+  KH: "柬埔寨廠",
+  ID: "印尼廠",
+  LS: "立碩廠"
+};
+
+function esc(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function go(id, btn) {
+  document.querySelectorAll(".page").forEach(function(page) { page.classList.remove("active"); });
+  document.querySelectorAll(".nav-btn").forEach(function(button) { button.classList.remove("active"); });
+  document.getElementById("page-" + id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function upd() {
+  var factory = document.getElementById("fac").value;
+  var date = (document.getElementById("ld").value || "2026-06-01").replace(/-/g, "");
+  var seq = String(document.getElementById("lseq").value || 1).padStart(3, "0");
+  document.getElementById("lp").textContent = factory + "-" + date + "-" + seq;
+}
+
+function genQR() {
+  var factoryCode = document.getElementById("fac").value;
+  var date = (document.getElementById("ld").value || "2026-06-01").replace(/-/g, "");
+  var seq = String(document.getElementById("lseq").value || 1).padStart(3, "0");
+  var id = factoryCode + "-" + date + "-" + seq;
+  var fabric = document.getElementById("fab").value || "未填寫";
+  var supplier = document.getElementById("sup").value || "未填寫";
+  var orderNo = document.getElementById("ord").value || "未填寫";
+  var inputDate = document.getElementById("ld").value || "2026-06-01";
+  var factoryName = FN[factoryCode] || factoryCode;
+  var qrPayload = id;
+  var box = document.getElementById("qrcode");
+  box.innerHTML = "";
+
+  if (typeof QRCode === "undefined") {
+    box.innerHTML = '<img alt="QR Code" width="140" height="140" src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(qrPayload) + '">';
+  } else {
+    try {
+      new QRCode(box, {
+        text: qrPayload,
+        width: 140,
+        height: 140,
+        typeNumber: 4,
+        colorDark: "#2C1F14",
+        colorLight: "#FFFFFF",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    } catch (error) {
+      box.innerHTML = '<img alt="QR Code" width="140" height="140" src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(qrPayload) + '">';
+      console.error("QR Code 產生失敗，已改用圖片備援：", error);
+    }
+  }
+
+  var rows = [
+    ["LOT 編號", id],
+    ["廠區", factoryName],
+    ["布料規格", fabric],
+    ["供應商", supplier],
+    ["訂單編號", orderNo],
+    ["入廠日期", inputDate]
+  ];
+  document.getElementById("qri").innerHTML = rows.map(function(row) {
+    return '<div class="row"><span class="lbl">' + esc(row[0]) + '：</span><span class="val">' + esc(row[1]) + '</span></div>';
+  }).join("");
+  document.getElementById("qrr").style.display = "block";
+  meta[id] = { factory: factoryName, fabric: fabric, supplier: supplier, orderNo: orderNo };
+}
+
+function prt() {
+  var card = document.getElementById("lcard");
+  if (document.getElementById("qrr").style.display === "none") {
+    alert("請先產生 QR Code");
+    return;
+  }
+  var win = window.open("", "_blank");
+  var doc = win.document;
+  var printStyle = [
+    'body{margin:16px;font-family:"Microsoft JhengHei",sans-serif}',
+    '*{box-sizing:border-box}',
+    '.qr-card{border:1.5px solid #C4A882;border-radius:8px;overflow:hidden;max-width:500px}',
+    '.qr-hd{background:#2C1F14;padding:9px 16px;display:flex;justify-content:space-between}',
+    '.qr-hd span{color:#C4A882;font-size:12px;font-weight:700}',
+    '.qr-body{display:flex;background:#F5F0E8}',
+    '.qr-img{padding:14px;background:white;border-right:1px solid #C4A882;min-width:160px;display:flex;align-items:center;justify-content:center}',
+    '.qr-info{flex:1}',
+    '.qr-info .row{display:flex;padding:6px 14px;font-size:12px;border-bottom:.5px solid #E0D5C5}',
+    '.qr-info .row:nth-child(odd){background:#FAF6F0}',
+    '.lbl{color:#7A6A5A;width:72px;flex-shrink:0}',
+    '.val{color:#2C1F14;font-weight:700;overflow-wrap:anywhere}',
+    '.qr-ft{background:#8B6F47;padding:7px 16px}',
+    '.qr-ft span{color:#F5F0E8;font-size:11px}'
+  ].join('');
+  doc.open();
+  doc.close();
+  doc.title = "列印標籤";
+  var style = doc.createElement("style");
+  style.textContent = printStyle;
+  doc.head.appendChild(style);
+  doc.body.innerHTML = card.outerHTML;
+  setTimeout(function() { win.print(); }, 100);
+}
+
+function add2tr() {
+  var id = document.getElementById("lp").textContent;
+  if (!meta[id]) {
+    alert("請先按「產生 QR Code」");
+    return;
+  }
+  var now = new Date().toLocaleString("zh-TW", { hour12: false });
+  ins({
+    lot: id,
+    factory: meta[id].factory,
+    fabric: meta[id].fabric,
+    station: "布料入廠",
+    status: "正常",
+    note: "批次建立",
+    time: now
+  });
+  alert("已加入追蹤清單！");
+}
+
+function addScan() {
+  var lot = document.getElementById("sl").value.trim();
+  var station = document.getElementById("ss").value;
+  var status = document.getElementById("sst").value;
+  var note = document.getElementById("sn").value.trim();
+  if (!lot) {
+    alert("請輸入 LOT 編號");
+    return;
+  }
+  if (!station) {
+    alert("請選擇站點");
+    return;
+  }
+  var now = new Date().toLocaleString("zh-TW", { hour12: false });
+  var lotMeta = meta[lot] || {};
+  ins({
+    lot: lot,
+    factory: lotMeta.factory || "-",
+    fabric: lotMeta.fabric || "-",
+    station: station,
+    status: status,
+    note: note,
+    time: now
+  });
+  document.getElementById("sl").value = "";
+  document.getElementById("sn").value = "";
+  document.getElementById("ss").value = "";
+}
+
+function ins(entry) {
+  var index = recs.findIndex(function(record) { return record.lot === entry.lot; });
+  if (index >= 0) {
+    recs[index] = entry;
+  } else {
+    recs.unshift(entry);
+  }
+  render();
+}
+
+function render() {
+  var tbody = document.getElementById("tb");
+  if (!recs.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:#9C8878">尚無追蹤資料，請新增掃描紀錄或載入示範資料</td></tr>';
+    updS();
+    return;
+  }
+  tbody.innerHTML = recs.map(function(record, index) {
+    var badgeClass = record.status === "正常" ? "bok" : record.status === "注意" ? "bwn" : "ber";
+    return '<tr><td><strong>' + esc(record.lot) + '</strong></td><td>' + esc(record.factory || "-") + '</td><td>' + esc(record.fabric || "-") + '</td><td>' + esc(record.station) + '</td><td><span class="badge ' + badgeClass + '">' + esc(record.status) + '</span></td><td>' + esc(record.note || "-") + '</td><td>' + esc(record.time) + '</td><td><button class="btn btn-light btn-sm" onclick="del(' + index + ')">刪除</button></td></tr>';
+  }).join("");
+  updS();
+}
+
+function del(index) {
+  recs.splice(index, 1);
+  render();
+}
+
+function updS() {
+  document.getElementById("st").textContent = recs.length;
+  document.getElementById("so").textContent = recs.filter(function(record) { return record.status === "正常"; }).length;
+  document.getElementById("sw").textContent = recs.filter(function(record) { return record.status === "注意"; }).length;
+  document.getElementById("se").textContent = recs.filter(function(record) { return record.status === "異常"; }).length;
+}
+
+function srch() {
+  var query = document.getElementById("sq").value.trim();
+  var result = document.getElementById("sres");
+  if (!query) {
+    result.style.display = "none";
+    return;
+  }
+  var found = recs.filter(function(record) { return record.lot.toUpperCase().includes(query.toUpperCase()); });
+  if (!found.length) {
+    result.style.display = "block";
+    result.innerHTML = '<span style="color:#8B1A1A">查無追蹤紀錄</span>';
+    return;
+  }
+  var record = found[0];
+  var color = record.status === "正常" ? "#1A6B40" : record.status === "注意" ? "#8B5E10" : "#8B1A1A";
+  result.style.display = "block";
+  result.innerHTML = '<strong>' + esc(record.lot) + '</strong><br>廠區：' + esc(record.factory || "-") + '<br>站點：<strong>' + esc(record.station) + '</strong><br>狀態：<strong style="color:' + color + '">' + esc(record.status) + '</strong>' + (record.note ? " 備註：" + esc(record.note) : "") + '<br><span style="color:#7A6A5A;font-size:11px">更新時間：' + esc(record.time) + '</span>';
+}
+
+function clr() {
+  if (confirm("確定要清除所有追蹤資料？")) {
+    recs = [];
+    render();
+  }
+}
+
+function demo() {
+  var data = [
+    { lot: "TW-20260601-001", factory: "台灣廠", fabric: "四面彈力針織布 150cm", station: "裁剪", status: "正常", note: "利用率 92%，可進入下一站", time: "2026/6/1 09:42:00" },
+    { lot: "TW-20260601-002", factory: "台灣廠", fabric: "雙面針織布 148cm", station: "定型", status: "注意", note: "布邊張力略高，需複檢", time: "2026/6/1 10:15:00" },
+    { lot: "VN-20260601-007", factory: "越南廠", fabric: "涼感彈性平織布 148cm", station: "AI 驗布", status: "正常", note: "瑕疵率低，可排入裁剪", time: "2026/6/1 08:30:00" },
+    { lot: "KH-20260601-003", factory: "柬埔寨廠", fabric: "吸濕排汗布 152cm", station: "包裝", status: "正常", note: "", time: "2026/6/1 11:00:00" },
+    { lot: "VN-20260601-008", factory: "越南廠", fabric: "四面彈力布 150cm", station: "裁剪", status: "異常", note: "色差超過標準，暫停出貨", time: "2026/6/1 10:55:00" },
+    { lot: "ID-20260601-002", factory: "印尼廠", fabric: "平紋機能布 145cm", station: "定型", status: "正常", note: "", time: "2026/6/1 09:10:00" }
+  ];
+  data.forEach(function(entry) {
+    meta[entry.lot] = { factory: entry.factory, fabric: entry.fabric };
+  });
+  recs = data;
+  render();
+}
+
+document.getElementById("ld").value = "2026-06-01";
+upd();
+</script>
+</body>
+</html>
